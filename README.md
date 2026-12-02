@@ -2,7 +2,7 @@
  
 O **JuriIA** é uma solução de automação jurídica inteligente desenvolvida para otimizar o atendimento ao cliente e a gestão de processos. O sistema utiliza Inteligência Artificial (LLMs) com a metodologia **RAG (Retrieval-Augmented Generation)** para fornecer respostas precisas sobre a empresa e **Agentes Autônomos** para interagir com ferramentas externas, como o Google Calendar.
  
-▶️ **[Vídeo de apresentação e teste do projeto](https://youtu.be/ynSrh_bMNk8](https://youtu.be/ynSrh_bMNk8?si=eE9GI2T-ecoB1QKu)**
+▶️ **[Vídeo de apresentação e teste do projeto](https://youtu.be/ynSrh_bMNk8?si=eE9GI2T-ecoB1QKu)**
  
 > ⚠️ Projeto de estudo e portfólio. Os documentos de exemplo são **fictícios** e a IA não substitui a revisão de um(a) advogado(a). Veja as [limitações conhecidas](#️-limitações-conhecidas).
  
