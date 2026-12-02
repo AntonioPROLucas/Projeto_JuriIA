@@ -1,5 +1,9 @@
-from django.shortcuts import render, get_object_or_404
+import os
+import ast
+import time
+from django.shortcuts import render, get_object_or_404, redirect
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 from usuarios.models import Cliente
 from .models import Pergunta, ContextRag
 from django.http import JsonResponse, StreamingHttpResponse
@@ -9,7 +13,11 @@ from agno.agent import RunOutputEvent, RunEvent
 from .models import AnaliseJurisprudencia, Documentos
 from agno.agent import RunOutput
 from .wrapper_evolution_api import SendMessage
-import ast
+from usuarios.models import Documentos
+from ia.agent_langchain import JurisprudenciaAI
+from django.contrib import messages
+from django.contrib.messages import constants
+
 
 @csrf_exempt
 def chat(request, id):
@@ -58,7 +66,6 @@ def analise_jurisprudencia(request, id):
     documento = get_object_or_404(Documentos, id=id)
     analise = AnaliseJurisprudencia.objects.filter(documento=documento).first()
     
-    # --- A MÁGICA DA CONVERSÃO (De Texto Fantasma para Dicionário Real) ---
     if analise:
         campos = ['erros_coerencia', 'riscos_juridicos', 'problemas_formatacao', 'red_flags']
         
@@ -87,20 +94,11 @@ def analise_jurisprudencia(request, id):
                     setattr(analise, campo, lista_convertida)
                 except:
                     pass
-    # ----------------------------------------------------------------------
 
     return render(request, 'analise_jurisprudencia.html', {
         'documento': documento,
         'analise': analise
     })
-
-from usuarios.models import Documentos
-from ia.agent_langchain import JurisprudenciaAI
-from .models import AnaliseJurisprudencia
-from django.shortcuts import redirect
-from django.contrib import messages
-from django.contrib.messages import constants
-import time
 
 def processar_analise(request, id):
     if request.method != 'POST':
@@ -151,12 +149,60 @@ def processar_analise(request, id):
     
 import json
 
+def _resposta_com_erro(texto) -> bool:
+    """O Agno pode devolver erros da API (como cota excedida) como texto."""
+    if not isinstance(texto, str) or not texto.strip():
+        return True
+    return texto.lstrip().startswith('{') and '"error"' in texto[:60]
+
+
 @csrf_exempt
+@require_POST
+
 def webhook_whatsapp(request):
-    data = json.loads(request.body)
-    phone = data.get('data').get('key').get('remoteJid').split('@')[0]
-    message = data.get('data').get('message').get('extendedTextMessage').get('text')
-    agent = SecretariaAI.build_agent(session_id=phone)
-    response: RunOutput = agent.run(message)
-    return JsonResponse({'response': response.content})
-    send_message = SendMessage().send_message('Arcane3', {'number': phone, 'textMessage': {'text': response}})
+    try:
+        data = json.loads(request.body)
+        dados = data.get('data', {})
+        chave = dados.get('key', {})
+        if chave.get('fromMe'):  # ignora mensagens enviadas pelo próprio bot
+            return JsonResponse({'response': 'ignorado'})
+        phone = chave.get('remoteJid', '').split('@')[0]
+        mensagem = dados.get('message', {})
+        texto_recebido = (
+            mensagem.get('conversation')
+            or mensagem.get('extendedTextMessage', {}).get('text')
+        )
+    except (json.JSONDecodeError, AttributeError):
+        return JsonResponse({'erro': 'Payload inválido.'}, status=400)
+
+    if not phone or not texto_recebido:
+        return JsonResponse({'erro': 'Mensagem sem texto.'}, status=400)
+
+    try:
+        agent = SecretariaAI.build_agent(session_id=phone)
+        response: RunOutput = agent.run(texto_recebido)
+        texto = response.content
+    except Exception as e:
+        print(f"Erro no agente: {e}")
+        texto = None
+
+    if _resposta_com_erro(texto):
+        print(f"Resposta inválida do agente: {str(texto)[:200]}")
+        texto = "Desculpe, estou com instabilidade no momento. Tente novamente em alguns minutos."
+
+    # Só envia ao WhatsApp se a Evolution API estiver configurada no .env
+    enviado = False
+    instancia = os.environ.get("EVOLUTION_INSTANCE", "")
+    if (os.environ.get("EVOLUTION_BASE_URL")
+            and os.environ.get("EVOLUTION_API_KEY")
+            and instancia):
+        try:
+            SendMessage().send_message(
+                instancia,
+                {'number': phone, 'textMessage': {'text': texto}},
+            )
+            enviado = True
+        except Exception as e:
+            print(f"Erro ao enviar pelo WhatsApp: {e}")
+
+    return JsonResponse({'response': texto, 'enviado_whatsapp': enviado})

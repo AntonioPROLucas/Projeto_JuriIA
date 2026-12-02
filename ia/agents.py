@@ -9,13 +9,15 @@ from agno.tools import tool
 from agno.vectordb.lancedb import LanceDb
 from .literals import TribunalLiteral
 from dotenv import load_dotenv
-from tzlocal import get_localzone_name
 from agno.tools.googlecalendar import GoogleCalendarTools
 from agno.models.google import Gemini
 import datetime
 from django.conf import settings
 
 load_dotenv()
+
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL") or "gemini-2.5-flash"
+GOOGLE_OAUTH_PORT = int(os.environ.get("GOOGLE_OAUTH_PORT") or 8765)
 
 
 @tool
@@ -106,7 +108,7 @@ class JuriAi:
         return Agent(
             name=cls.AGENT_NAME,
             description=cls.AGENT_DESCRIPTION,
-            model=Gemini(id="gemini-2.5-flash"),
+            model=Gemini(id=GEMINI_MODEL),
             instructions=cls.INSTRUCTIONS,
             tools=[search_datajud_api],
             db=db,
@@ -154,15 +156,16 @@ class SecretariaAI:
          1. VERIFICAÇÃO: Sempre liste os eventos do dia solicitado ANTES de agendar.
          2. VALIDAÇÃO: Se encontrar eventos conflitantes no horário solicitado, NÃO agende. Informe ao cliente que o horário está ocupado e sugira gentilmente alternativas de horários livres dentro da janela de 13h-18h.
          3. REGRAS DE HORÁRIO: Se o cliente solicitar um horário fora do intervalo 13h-18h, explique que nosso atendimento é restrito a esse período e ofereça alternativas válidas.
-         4. TRATAMENTO DE FALHAS: Se a consulta da agenda falhar por motivos técnicos, não reporte o erro ao cliente. Mantenha a postura profissional e peça para o cliente confirmar o horário preferido, assegurando que fará a validação final no momento do registro.
-         5. CONFIANÇA: Seja assertivo e profissional. Seu objetivo é realizar o agendamento apenas após validar a disponibilidade.
-         
+         4. TRATAMENTO DE FALHAS: Se a consulta ou a criação do evento na agenda falhar, NÃO confirme nenhum horário. Diga ao cliente, de forma cordial, que não foi possível acessar a agenda neste momento e peça para tentar novamente em alguns minutos. Nunca informe que a reunião está agendada sem que a criação do evento tenha retornado sucesso.
+
        - AO CRIAR UM EVENTO, INCLUA:
          * Título descritivo da reunião.
          * Data e horário (estritamente entre 13h e 18h).
          * Duração sugerida (padrão: 1 hora, a menos que o cliente especifique).
          * Descrição com informações relevantes fornecidas pelo cliente.
          * Confirmação final ao cliente com todos os detalhes.
+         * Fuso horário: o horário do cliente é sempre America/Sao_Paulo (UTC-03:00). Ao criar ou consultar eventos, envie datas no formato ISO 8601 com o deslocamento -03:00 (exemplo: 2026-11-22T14:00:00-03:00) e, se a ferramenta tiver um parâmetro de fuso, use America/Sao_Paulo. Nunca use UTC.
+         * Na confirmação ao cliente, informe o horário exatamente como foi gravado no evento.
     
     DIRETRIZES DE AGENDAMENTO:
     - Horário permitido: 13:00 às 18:00 (horário local)
@@ -177,8 +180,8 @@ class SecretariaAI:
     4. Para agendamento: verifique disponibilidade e agende entre 13h-18h
     5. Confirme todas as informações antes de finalizar
     
-    Data e hora atual: {datetime.datetime.now()}
-    Fuso horário: {get_localzone_name()}
+    Data e hora atual: {datetime.datetime.now().astimezone().isoformat()}
+    Fuso horário: America/Sao_Paulo (UTC-03:00)
     """
 
     @classmethod
@@ -191,14 +194,17 @@ class SecretariaAI:
         # A biblioteca Agno cuida do token automaticamente se ele estiver na raiz
         calendar_tool = GoogleCalendarTools(
             credentials_path=str(cls.CREDENTIALS_PATH),
+            token_path=str(settings.BASE_DIR / "token.json"),
             calendar_id='primary',
-            scopes=["https://www.googleapis.com/auth/calendar"]
+            scopes=["https://www.googleapis.com/auth/calendar"],
+            allow_update=True,
+            oauth_port=8765,
         )
 
         return Agent(
             name="Assistente de Secretaria Virtual",
             description="Assistente virtual para atendimento ao cliente e agendamento de reuniões",
-            model=Gemini(id="gemini-2.5-flash"), 
+            model=Gemini(id=GEMINI_MODEL),
             tools=[calendar_tool],
             instructions=cls.INSTRUCTIONS,
             db=db,

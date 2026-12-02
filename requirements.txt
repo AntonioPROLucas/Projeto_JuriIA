@@ -33,14 +33,18 @@ filetype==1.2.0
 fsspec==2026.1.0
 gitdb==4.0.12
 GitPython==3.1.46
+google-ai-generativelanguage==0.6.15
 google-api-core==2.29.0
 google-api-python-client==2.189.0
 google-auth==2.48.0
 google-auth-httplib2==0.3.0
 google-auth-oauthlib==1.2.4
-google-generativeai
+google-genai==1.68.0
+google-generativeai==0.8.6
 googleapis-common-protos==1.72.0
 greenlet==3.3.1
+grpcio==1.80.0
+grpcio-status==1.71.2
 h11==0.16.0
 h2==4.3.0
 hf-xet==1.2.0
@@ -63,7 +67,7 @@ lance-namespace==0.4.5
 lance-namespace-urllib3-client==0.4.5
 lancedb==0.27.1
 langchain-core==1.2.8
-langchain-google-genai
+langchain-google-genai==4.2.1
 langsmith==0.6.8
 latex2mathml==3.78.1
 lxml==6.0.2
@@ -89,7 +93,7 @@ pillow==11.3.0
 pluggy==1.6.0
 polyfactory==3.2.0
 proto-plus==1.27.1
-protobuf
+protobuf==5.29.6
 psutil==7.2.2
 pyarrow==23.0.0
 pyasn1==0.6.2
@@ -102,6 +106,7 @@ pydantic_core==2.41.5
 Pygments==2.19.2
 pylatexenc==2.10
 pyparsing==3.3.2
+pypdf==6.11.0
 pypdfium2==5.3.0
 python-dateutil==2.9.0.post0
 python-docx==1.2.0
@@ -155,6 +160,7 @@ uritemplate==4.2.0
 urllib3==2.6.3
 uuid_utils==0.14.0
 webencodings==0.5.1
+websockets==16.0
 xlsxwriter==3.2.9
 xxhash==3.6.0
 zipp==3.23.0
