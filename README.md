@@ -211,7 +211,3 @@ Este é um projeto de estudo, pensado para rodar localmente. Antes de qualquer u
  
 ---
  
-## 📝 Licença
- 
-Este projeto está sob a licença MIT. Sinta-se à vontade para utilizar, aprender e contribuir!
- 
