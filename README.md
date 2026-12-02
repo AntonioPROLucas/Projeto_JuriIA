@@ -2,7 +2,7 @@
  
 O **JuriIA** é uma solução de automação jurídica inteligente desenvolvida para otimizar o atendimento ao cliente e a gestão de processos. O sistema utiliza Inteligência Artificial (LLMs) com a metodologia **RAG (Retrieval-Augmented Generation)** para fornecer respostas precisas sobre a empresa e **Agentes Autônomos** para interagir com ferramentas externas, como o Google Calendar.
  
-▶️ **[Vídeo de apresentação e teste do projeto](https://youtu.be/ynSrh_bMNk8)**
+▶️ **[Vídeo de apresentação e teste do projeto](https://youtu.be/ynSrh_bMNk8](https://youtu.be/ynSrh_bMNk8?si=eE9GI2T-ecoB1QKu)**
  
 > ⚠️ Projeto de estudo e portfólio. Os documentos de exemplo são **fictícios** e a IA não substitui a revisão de um(a) advogado(a). Veja as [limitações conhecidas](#️-limitações-conhecidas).
  
@@ -164,6 +164,10 @@ flowchart LR
 * **`ia/`**: agentes (`agents.py`), análise estruturada (`agent_langchain.py`), integração com o WhatsApp (`wrapper_evolution_api.py`) e as telas de chat, fontes e análise.
 * **`core/`**: configurações do projeto Django.
 * **`exemplos/`**: documento fictício para demonstração.
+
+## 🎓 Créditos
+
+Este projeto foi desenvolvido a partir do curso **[NOME DO CURSO]** da **Pythonando** ([link do curso]), que forneceu a ideia original e a estrutura inicial (Django, RAG e análise de documentos). O crédito da base pertence à equipe e aos instrutores. As adaptações e extensões estão listadas em [Origem e contribuições](#-origem-e-contribuições).
 ---
  
 ## 🙌 Origem e contribuições
